@@ -1,2 +1,137 @@
-# Auto detect text files and perform LF normalization
-* text=auto
+### ---PROGETTO ANALISI VENDITE REALISTICA--- ###
+print ("\n---PROGETTO ANALISI VENDITE REALISTICA---")
+
+
+import pandas as pd
+import numpy as np
+
+pd.options.display.float_format = "{:.2f}".format
+
+#PARTE 1 CREAZIONE DATASET
+print("\nPARTE 1 CREAZIONE DATASET")
+#PRODOTTI
+mappa_fornitori = {
+    "Elettronica": ["TechSpa"],
+    "Casa": ["HomePlus"],
+    "Sport": ["FitWorld"],
+    "Libri": ["BookZone"],
+    "Abbigliamento": ["StyleHub"]
+}
+prodotti = []
+
+for i in range(1, 21):
+    categoria = np.random.choice(list(mappa_fornitori.keys()))
+    fornitore = np.random.choice(mappa_fornitori[categoria])
+
+    prodotti.append({
+        "ProdottoID": i,
+        "NomeProdotto": f"Prodotto_{i}",
+        "Categoria": categoria,
+        "Fornitore": fornitore,
+        "Prezzo": np.round(np.random.uniform(10, 200), 2)
+    })
+
+df_prodotti = pd.DataFrame(prodotti)
+
+print("\nDATASET PRODOTTI")
+print(df_prodotti)
+
+#SALVATAGGIO JSON
+df_prodotti.to_json("prodotti.json", orient="records", indent=4)
+print("\nprodotti.json salvato correttamente\n")
+
+#CLIENTI
+
+regioni = ["Nord", "Centro", "Sud"]
+segmenti = ["Retail", "Business", "VIP"]
+
+df_clienti = pd.DataFrame({
+    "ClienteID": range(1, 5001),
+    "NomeCliente": [f"Cliente_{i}"
+                    for i in range (1, 5001)],
+    "Regione": np.random.choice(regioni, 5000),
+    "Segmento": np.random.choice(segmenti, 5000)
+})
+
+print("\nDATASET CLIENTI")
+print(df_clienti.head())
+
+#SALVATAGGIO CSV
+df_clienti.to_csv("clienti.csv", index=False)
+
+print("\nclienti.csv salvato correttamente")
+
+#ORDINI
+
+num_ordini = 100000
+
+df_ordini = pd.DataFrame({
+    "ClienteID": np.random.randint(1, 5001, num_ordini),
+    "ProdottoID": np.random.randint(1, 21, num_ordini),
+    "Quantità": np.random.randint(1, 10, num_ordini),
+    "DataOrdine": pd.to_datetime(np.random.choice(pd.date_range("2023-01-01", "2023-12-31"), num_ordini))
+})
+
+print("\nDATASET ORDINI")
+print(df_ordini.head())
+
+#SALVATAGGIO CSV
+df_ordini.to_csv("ordini.csv", index=False)
+
+print("\nordini.csv salvato correttamente")
+
+#PARTE 2 DATAFRAME UNIFICATO
+print("\nPARTE 2 DATAFRAME UNIFICATO")
+
+#CARICAMENTO DATI
+
+df_ordini = pd.read_csv("ordini.csv")
+df_clienti = pd.read_csv("clienti.csv")
+df_prodotti = pd.read_json("prodotti.json")
+
+df_merge1 = pd.merge(df_ordini, df_prodotti, on="ProdottoID")
+df_finale = pd.merge(df_merge1, df_clienti, on="ClienteID")
+
+print("\nDATAFRAME FINALE")
+print(df_finale.head())
+print("\nRighe finali", df_finale.shape)
+
+
+#PARTE 3 OTTIMIZZAZIONE
+print("\nPARTE 3 OTTIMIZZAZIONE")
+
+print("\nINFO DATAFRAME PRIMA DELL' OTTIMIZZAZIONE")
+df_finale.info()
+
+print("\nMEMORIA PRIMA DELL' OTTIMIZZAZIONE")
+memoria_prima = df_finale.memory_usage(deep=True).sum() / (1024 * 1024)
+print(round(memoria_prima, 2), "MB")
+
+df_finale["ClienteID"] = df_finale["ClienteID"].astype("int32")
+df_finale["ProdottoID"] = df_finale["ProdottoID"].astype("int16")
+df_finale["Quantità"] = df_finale["Quantità"].astype("int8")
+df_finale["Prezzo"] = df_finale["Prezzo"].astype("Float32")
+df_finale["Categoria"] = df_finale["Categoria"].astype("category")
+df_finale["Fornitore"] = df_finale["Fornitore"].astype("category")
+df_finale["Regione"] = df_finale["Regione"].astype("category")
+df_finale["Segmento"] = df_finale["Segmento"].astype("category")
+
+print("\nINFO DOPO L'OTTIMIZZAZIONE")
+df_finale.info()
+
+print("\nMEMORIA DOPO L'OTTIMIZZAZIONE")
+memoria_dopo = df_finale.memory_usage(deep=True).sum() / (1024 * 1024)
+print(round(memoria_dopo, 2), "MB")
+
+#PARTE 4 CREAZIONE COLONNA E FILTRO DATI
+print("\nCREAZIONE COLONNA E FILTRO DATI")
+
+df_finale["ValoreTotale"] = df_finale["Prezzo"] * df_finale["Quantità"]
+
+df_filtrato = df_finale[df_finale["ValoreTotale"]>100]
+
+print("\nDATAFRAME FILTRATO CON VALORE TOTALE ORDINI")
+print(df_filtrato.head())
+
+#FIRMA
+#ANDREA CALABRESE
